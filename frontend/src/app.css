@@ -1,0 +1,57 @@
+/* Custom App Gradient Background */
+.waafi-bg-gradient {
+  background: linear-gradient(to bottom, #15803d 0%, #166534 40%, #c2410c 70%, #9a3412 100%);
+  background-attachment: fixed;
+}
+
+/* Custom Green Theme Colors */
+.bg-waafi {
+  background-color: #74b927 !important;
+}
+
+.btn-waafi {
+  background-color: #74b927;
+  color: #ffffff;
+  border: none;
+  font-weight: 700;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-waafi:hover, .btn-waafi:focus {
+  background-color: #66a322;
+  color: #ffffff;
+}
+
+.text-waafi {
+  color: #557a2b !important;
+}
+
+/* PIN Box Styling */
+.pin-box {
+  width: 52px;
+  height: 52px;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  border: 1.5px solid #dee2e6;
+  border-radius: 12px;
+  background-color: #f8f9fa;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.pin-box:focus {
+  border-color: #74b927;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.25rem rgba(116, 185, 39, 0.25);
+}
+
+/* Custom Toast Positioning */
+.custom-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  min-width: 280px;
+}
